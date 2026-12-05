@@ -20,9 +20,12 @@ jobs:
             bc cpio rsync unzip wget git file python3 \
             sunxi-tools u-boot-tools
 
-      - name: Compile script.fex to script.bin
+       - name: Compile script.fex to script.bin
         run: |
           fex2bin board/sun5i-a13/script.fex board/sun5i-a13/script.bin
+
+      - name: Make post-build script executable
+        run: chmod +x board/sun5i-a13/post-build.sh
 
       - name: Prepare Buildroot
         run: |

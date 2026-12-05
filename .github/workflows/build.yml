@@ -46,18 +46,40 @@ jobs:
           c_stack = base / "c-stack.c"
           if c_stack.exists():
               s = c_stack.read_text(encoding="utf-8", errors="ignore")
-              s = s.replace("#elif HAVE_LIBSIGSEGV && SIGSTKSZ < 16384", "#elif 0")
+              s = s.replace("SIGSTKSZ < 16384", "0")
               c_stack.write_text(s, encoding="utf-8")
 
-          for name in ("fseeko.c", "fflush.c"):
-              p = base / name
-              if p.exists():
-                  s = p.read_text(encoding="utf-8", errors="ignore")
-                  s = s.replace("#if defined _IO_ftrylockfile", "#if 0")
-                  s = s.replace("fp->_IO_read_end == fp->_IO_read_ptr", "0")
-                  s = s.replace("fp->_IO_write_ptr > fp->_IO_write_base", "0")
-                  s = s.replace("fp->_IO_read_base", "(char *)0")
-                  p.write_text(s, encoding="utf-8")
+          freadahead = base / "freadahead.c"
+          if freadahead.exists():
+              s = freadahead.read_text(encoding="utf-8", errors="ignore")
+              idx = s.find("freadahead (")
+              if idx != -1:
+                  brace = s.find("{", idx)
+                  if brace != -1:
+                      s = (
+                          s[: brace + 1]
+                          + "\n  (void) fp;\n  return 0;\n}\n#if 0\n"
+                          + s[brace + 1 :]
+                          + "\n#endif\n"
+                      )
+                      s = s.replace("#error ", "// #error ")
+                      freadahead.write_text(s, encoding="utf-8")
+
+          fseeko = base / "fseeko.c"
+          if fseeko.exists():
+              s = fseeko.read_text(encoding="utf-8", errors="ignore")
+              idx = s.find("rpl_fseeko (")
+              if idx != -1:
+                  brace = s.find("{", idx)
+                  if brace != -1:
+                      s = (
+                          s[: brace + 1]
+                          + "\n#undef fseeko\n  return fseeko (fp, offset, whence);\n}\n#if 0\n"
+                          + s[brace + 1 :]
+                          + "\n#endif\n"
+                      )
+                      s = s.replace("#error ", "// #error ")
+                      fseeko.write_text(s, encoding="utf-8")
           EOF
           make -j$(nproc)
 

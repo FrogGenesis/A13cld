@@ -1,0 +1,49 @@
+name: Build A13 Legacy Linux + LCD
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build tools and sunxi-tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential libncurses5-dev flex bison libssl-dev \
+            bc cpio rsync unzip wget git file python3 \
+            sunxi-tools u-boot-tools
+
+      - name: Compile script.fex to script.bin
+        run: |
+          fex2bin board/sun5i-a13/script.fex board/sun5i-a13/script.bin
+
+      - name: Prepare Buildroot
+        run: |
+          git clone --depth=1 --branch 2016.05 https://git.buildroot.net/buildroot br
+          cp configs/a13_bsp_defconfig br/.config
+          make -C br olddefconfig
+
+      - name: Build image
+        run: |
+          cd br
+          make -j$(nproc)
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: a13-lcd-image
+          path: |
+            br/output/images/rootfs.cpio*
+            br/output/images/rootfs.tar*
+            br/output/images/rootfs.ext*
+            br/output/images/zImage
+            br/output/images/uImage
+            br/output/images/*sun5i*
+            board/sun5i-a13/script.bin

@@ -80,7 +80,18 @@ jobs:
                       )
               s = s.replace("#error ", "// #error ")
               fseeko.write_text(s, encoding="utf-8")
+
+          glibc_mk = Path("package/glibc/glibc.mk")
+          if glibc_mk.exists():
+              g = glibc_mk.read_text(encoding="utf-8", errors="ignore")
+              if "--disable-werror" not in g:
+                  g = g.replace(
+                      "GLIBC_CONF_OPTS =",
+                      "GLIBC_CONF_OPTS += --disable-werror\nGLIBC_CONF_OPTS =",
+                  )
+                  glibc_mk.write_text(g, encoding="utf-8")
           EOF
+          export C_INCLUDE_PATH="/home/runner/work/A13cld/A13cld/br/output/host/usr/arm-buildroot-linux-gnueabihf/sysroot/usr/include:/usr/include"
           make HOST_CXXFLAGS="-std=gnu++14" -j$(nproc)
 
       - name: Upload artifacts

@@ -37,7 +37,7 @@ jobs:
         run: |
           cd br
           rm -rf output/build/host-m4-1.4.17
-          make host-m4-extract
+          make HOST_CXXFLAGS="-std=gnu++14" -j$(nproc)
           python3 - <<'EOF'
           from pathlib import Path
 

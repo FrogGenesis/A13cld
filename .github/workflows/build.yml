@@ -41,6 +41,8 @@ jobs:
           git clone --depth=1 --branch 2016.05 https://github.com/buildroot/buildroot.git br
           cp configs/a13_bsp_defconfig br/.config
           make -C br olddefconfig
+          mkdir -p br/dl
+          wget -q https://ftp.gnu.org/gnu/m4/m4-1.4.19.tar.xz -O br/dl/m4-1.4.17.tar.xz
 
       - name: Build image
         run: |

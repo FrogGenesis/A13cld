@@ -36,14 +36,29 @@ jobs:
       - name: Build image
         run: |
           cd br
+          rm -rf output/build/host-m4-1.4.17
           make host-m4-extract
-          sed -i 's/SIGSTKSZ < 16384/0/' output/build/host-m4-1.4.17/lib/c-stack.c
-          sed -i 's/#if defined _IO_ftrylockfile/#if 0/' \
-            output/build/host-m4-1.4.17/lib/fseeko.c \
-            output/build/host-m4-1.4.17/lib/fflush.c
-          sed -i 's/fp->_IO_read_end == fp->_IO_read_ptr/0/; s/fp->_IO_write_ptr > fp->_IO_write_base/0/; s/fp->_IO_read_base/(char *)0/' \
-            output/build/host-m4-1.4.17/lib/fseeko.c \
-            output/build/host-m4-1.4.17/lib/fflush.c
+          python3 - <<'EOF'
+          from pathlib import Path
+
+          base = Path("output/build/host-m4-1.4.17/lib")
+
+          c_stack = base / "c-stack.c"
+          if c_stack.exists():
+              s = c_stack.read_text(encoding="utf-8", errors="ignore")
+              s = s.replace("#elif HAVE_LIBSIGSEGV && SIGSTKSZ < 16384", "#elif 0")
+              c_stack.write_text(s, encoding="utf-8")
+
+          for name in ("fseeko.c", "fflush.c"):
+              p = base / name
+              if p.exists():
+                  s = p.read_text(encoding="utf-8", errors="ignore")
+                  s = s.replace("#if defined _IO_ftrylockfile", "#if 0")
+                  s = s.replace("fp->_IO_read_end == fp->_IO_read_ptr", "0")
+                  s = s.replace("fp->_IO_write_ptr > fp->_IO_write_base", "0")
+                  s = s.replace("fp->_IO_read_base", "(char *)0")
+                  p.write_text(s, encoding="utf-8")
+          EOF
           make -j$(nproc)
 
       - name: Upload artifacts

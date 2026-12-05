@@ -37,8 +37,6 @@ jobs:
       - name: Build image
         run: |
           cd br
-          : > errors.log
-          : > build.log
           rm -rf output/build/host-m4-1.4.17
           make host-m4-extract
           python3 - <<'EOF'
@@ -97,27 +95,18 @@ jobs:
           export C_INCLUDE_PATH="/home/runner/work/A13cld/A13cld/br/output/host/usr/arm-buildroot-linux-gnueabihf/sysroot/usr/include:/usr/include"
 
           set +e
-          make HOST_CXXFLAGS="-std=gnu++14" -j$(nproc) > build.log 2> >(tee -a errors.log >&2)
+          make HOST_CXXFLAGS="-std=gnu++14" -j$(nproc)
           rc=$?
           set -e
 
           if [ "$rc" -ne 0 ]; then
-            grep -n -E "(error:|fatal error:|configure: error:|make\[[0-9]+\]: \*\*\*|Error [0-9]+)" build.log | grep -v -- "-I" >> errors.log || true
-            echo "=== ERRORS LOG ==="
-            cat errors.log
-            echo "=== LAST 30 LINES OF BUILD.LOG ==="
-            tail -n 30 build.log
+            echo "=== GCC CONFIG.LOG CHECK ==="
+            find output/build -maxdepth 4 -name "config.log" | grep -E "gcc.*build/config\.log$" | while read -r cfg; do
+              echo "--- $cfg ---"
+              grep -n -C 8 -E "(GMP|MPFR|MPC|gmp\.h|mpfr\.h|mpc\.h|error:)" "$cfg" | tail -n 35 || true
+            done
             exit "$rc"
           fi
-
-      - name: Upload error log if failed
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: a13-build-errors
-          path: |
-            br/errors.log
-            br/build.log
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4

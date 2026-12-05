@@ -41,14 +41,10 @@ jobs:
           git clone --depth=1 --branch 2016.05 https://github.com/buildroot/buildroot.git br
           cp configs/a13_bsp_defconfig br/.config
           make -C br olddefconfig
-          
+
       - name: Build image
         run: |
           cd br
-          rm -rf output/build/host-m4-1.4.17
-          make host-m4-extract
-          sed -i 's/defined HAVE_LIBSIGSEGV && SIGSTKSZ < 16384/0/; s/HAVE_LIBSIGSEGV && SIGSTKSZ < 16384/0/' \
-            output/build/host-m4-1.4.17/lib/c-stack.c
           make -j$(nproc)
 
       - name: Upload artifacts

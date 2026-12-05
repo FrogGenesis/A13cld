@@ -37,7 +37,7 @@ jobs:
         run: |
           cd br
           rm -rf output/build/host-m4-1.4.17
-          make HOST_CXXFLAGS="-std=gnu++14" -j$(nproc)
+          make host-m4-extract
           python3 - <<'EOF'
           from pathlib import Path
 
@@ -81,7 +81,7 @@ jobs:
               s = s.replace("#error ", "// #error ")
               fseeko.write_text(s, encoding="utf-8")
           EOF
-          make -j$(nproc)
+          make HOST_CXXFLAGS="-std=gnu++14" -j$(nproc)
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4

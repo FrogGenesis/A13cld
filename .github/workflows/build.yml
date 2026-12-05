@@ -40,7 +40,6 @@ jobs:
           sed -i 's/SIGSTKSZ < 16384/0/' output/build/host-m4-1.4.17/lib/c-stack.c
           sed -i 's/#if defined _IO_ftrylockfile/#if 0/' \
             output/build/host-m4-1.4.17/lib/fseeko.c \
-            output/build/host-m4-1.4.17/lib/fseterr.c \
             output/build/host-m4-1.4.17/lib/fflush.c
           sed -i 's/fp->_IO_read_end == fp->_IO_read_ptr/0/; s/fp->_IO_write_ptr > fp->_IO_write_base/0/; s/fp->_IO_read_base/(char *)0/' \
             output/build/host-m4-1.4.17/lib/fseeko.c \

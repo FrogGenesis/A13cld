@@ -20,15 +20,6 @@ jobs:
             bc cpio rsync unzip wget git file python3 \
             sunxi-tools u-boot-tools
 
-          wget -q https://ftp.gnu.org/gnu/m4/m4-1.4.19.tar.xz
-          tar -xf m4-1.4.19.tar.xz
-          cd m4-1.4.19
-          ./configure --prefix=/usr/local
-          make -j$(nproc)
-          sudo make install
-          cd ..
-          rm -rf m4-1.4.19 m4-1.4.19.tar.xz
-
       - name: Compile script.fex to script.bin
         run: |
           fex2bin board/sun5i-a13/script.fex board/sun5i-a13/script.bin
@@ -41,12 +32,19 @@ jobs:
           git clone --depth=1 --branch 2016.05 https://github.com/buildroot/buildroot.git br
           cp configs/a13_bsp_defconfig br/.config
           make -C br olddefconfig
-          mkdir -p br/dl
-          wget -q https://ftp.gnu.org/gnu/m4/m4-1.4.19.tar.xz -O br/dl/m4-1.4.17.tar.xz
 
       - name: Build image
         run: |
           cd br
+          make host-m4-extract
+          sed -i 's/SIGSTKSZ < 16384/0/' output/build/host-m4-1.4.17/lib/c-stack.c
+          sed -i 's/#if defined _IO_ftrylockfile/#if 0/' \
+            output/build/host-m4-1.4.17/lib/fseeko.c \
+            output/build/host-m4-1.4.17/lib/fseterr.c \
+            output/build/host-m4-1.4.17/lib/fflush.c
+          sed -i 's/fp->_IO_read_end == fp->_IO_read_ptr/0/; s/fp->_IO_write_ptr > fp->_IO_write_base/0/; s/fp->_IO_read_base/(char *)0/' \
+            output/build/host-m4-1.4.17/lib/fseeko.c \
+            output/build/host-m4-1.4.17/lib/fflush.c
           make -j$(nproc)
 
       - name: Upload artifacts

@@ -1,0 +1,59 @@
+[product]
+version = "1.0"
+machine = "A13-LCD"
+
+[disp_init]
+disp_init_enable = 1
+disp_mode = 0
+screen0_output_type = 1
+screen0_output_mode = 4
+screen1_output_type = 0
+screen1_output_mode = 4
+fb0_framebuffer_num = 2
+fb0_format = 10
+fb0_pixel_sequence = 0
+fb0_scaler_mode_enable = 0
+fb1_framebuffer_num = 2
+fb1_format = 10
+fb1_pixel_sequence = 0
+fb1_scaler_mode_enable = 0
+lcd0_backlight = 1
+lcd1_backlight = 0
+lcd0_bright = 50
+lcd0_contrast = 50
+lcd0_saturation = 57
+lcd0_hue = 50
+
+[lcd0_para]
+lcd_used = 1
+lcd_x = 800
+lcd_y = 480
+lcd_dclk_freq = 33
+lcd_pwm_not_used = 0
+lcd_pwm_ch = 0
+lcd_pwm_freq = 1000
+lcd_pwm_pol = 0
+lcd_if = 0
+lcd_hbp = 40
+lcd_ht = 928
+lcd_hspw = 48
+lcd_vbp = 29
+lcd_vt = 525
+lcd_vspw = 3
+lcd_hv_clk_phase = 0
+lcd_hv_sync_polarity = 0
+lcd_frm = 0
+lcd_gamma_en = 0
+lcd_cmap_en = 0
+lcd_bl_en_used = 1
+lcd_bl_en = port:PG09<1><0><default><1>
+lcd_power_used = 1
+lcd_power = port:PH07<1><0><default><1>
+lcd_pwm = port:PB02<2><0><default><default>
+lcd_io_cfg0 = 0x10000000
+lcd_io_cfg1 = 0
+
+[pwm0_para]
+pwm_used = 1
+pwm_period = 1000000
+pwm_duty_percent = 50

@@ -102,6 +102,12 @@ jobs:
               if "HOST_BINUTILS_MAKE_OPTS" not in b:
                   b = b + extra
                   binutils_mk.write_text(b, encoding="utf-8")
+
+          bfdio = Path("output/build/host-binutils-2.25.1/bfd/bfdio.c")
+          if bfdio.exists():
+              txt = bfdio.read_text(encoding="utf-8", errors="ignore")
+              if "#define _GNU_SOURCE" not in txt:
+                  bfdio.write_text("#define _GNU_SOURCE\n" + txt, encoding="utf-8")
           EOF
 
           rm -f output/build/host-e2fsprogs-1.42.13/.stamp_built \
@@ -109,9 +115,8 @@ jobs:
           find output/build/host-e2fsprogs-1.42.13/lib output/build/host-e2fsprogs-1.42.13/e2fsck \
                \( -name "*.o" -o -name "*.a" \) -delete 2>/dev/null || true
 
-          rm -f output/build/host-binutils-2.25.1/.stamp_built
-          find output/build/host-binutils-2.25.1/bfd \
-               \( -name "*.o" -o -name "*.lo" -o -name "*.la" \) -delete 2>/dev/null || true
+          rm -f output/build/host-binutils-2.25.1/.stamp_built \
+                output/build/host-binutils-2.25.1/bfd/bfdio.lo
 
           export CPPFLAGS_FOR_TARGET="-I/home/runner/work/A13cld/A13cld/br/output/host/usr/arm-buildroot-linux-gnueabihf/sysroot/usr/include"
 

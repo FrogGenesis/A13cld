@@ -92,7 +92,6 @@ jobs:
                   )
                   glibc_mk.write_text(g, encoding="utf-8")
 
-          # Вешаем автопатч cfns.h / cfns.gperf на распаковку любого gcc в Buildroot
           patch_snippet = (
               "\tpython3 -c 'from pathlib import Path; "
               "[p.write_text(p.read_text(errors=\"ignore\").replace(\"inline const char *libc_name_p\", \"const char *libc_name_p\").replace(\"static inline const char *libc_name_p\", \"static const char *libc_name_p\")) "
@@ -105,45 +104,26 @@ jobs:
               if mk_path.exists():
                   m = mk_path.read_text(encoding="utf-8", errors="ignore")
                   if "libc_name_p" not in m:
-                      for hook in [
-                          "HOST_GCC_POST_EXTRACT_HOOKS +=",
-                          "GCC_POST_EXTRACT_HOOKS +=",
-                      ]:
-                          if hook in m:
-                              m = m.replace(
-                                  hook,
-                                  "define FIX_CFNS_INLINE\n"
-                                  + patch_snippet
-                                  + "endef\n"
-                                  + hook.replace(" +=", "_HOOKS +=").replace("_HOOKS_HOOKS", "_HOOKS")
-                                  + " FIX_CFNS_INLINE\n"
-                                  + hook,
-                                  1,
-                              )
-                              break
-                      else:
-                          m += (
-                              "\ndefine FIX_CFNS_INLINE\n"
-                              + patch_snippet
-                              + "endef\n"
-                              + "HOST_GCC_POST_EXTRACT_HOOKS += FIX_CFNS_INLINE\n"
-                          )
+                      m += (
+                          "\ndefine FIX_CFNS_INLINE\n"
+                          + patch_snippet
+                          + "endef\n"
+                          + "HOST_GCC_POST_EXTRACT_HOOKS += FIX_CFNS_INLINE\n"
+                      )
                       mk_path.write_text(m, encoding="utf-8")
           EOF
 
           export CPPFLAGS_FOR_TARGET="-I/home/runner/work/A13cld/A13cld/br/output/host/usr/arm-buildroot-linux-gnueabihf/sysroot/usr/include"
 
           set +e
-          make HOST_CXXFLAGS="-std=gnu++14" -j$(nproc)
+          make HOST_CXXFLAGS="-std=gnu++14" -j$(nproc) > build.log 2>&1
           rc=$?
           set -e
 
           if [ "$rc" -ne 0 ]; then
-            echo "=== GCC CONFIG.LOG CHECK ==="
-            find output/build -maxdepth 4 -name "config.log" | grep -E "gcc.*build/config\.log$" | while read -r cfg; do
-              echo "--- $cfg ---"
-              grep -n -C 8 -E "(GMP|MPFR|MPC|gmp\.h|mpfr\.h|mpc\.h|error:)" "$cfg" | tail -n 35 || true
-            done
+            echo "================ REAL ERROR ================"
+            grep -n -B 20 -A 5 -E "(make(\[[0-9]+\])?: \*\*\*|fatal error:|configure: error:)" build.log | tail -n 50 || tail -n 50 build.log
+            echo "============================================"
             exit "$rc"
           fi
 

@@ -1,4 +1,40 @@
-- name: Build image
+name: Build A13 Legacy Linux + LCD
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build tools and sunxi-tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential libncurses5-dev flex bison libssl-dev \
+            libgmp-dev libmpfr-dev libmpc-dev gawk texinfo \
+            bc cpio rsync unzip wget git file python3 \
+            sunxi-tools u-boot-tools
+
+      - name: Compile script.fex to script.bin
+        run: |
+          fex2bin board/sun5i-a13/script.fex board/sun5i-a13/script.bin
+
+      - name: Make post-build script executable
+        run: chmod +x board/sun5i-a13/post-build.sh
+
+      - name: Prepare Buildroot
+        run: |
+          git clone --depth=1 --branch 2016.05 https://github.com/buildroot/buildroot.git br
+          cp configs/a13_bsp_defconfig br/.config
+          make -C br olddefconfig
+
+      - name: Build image
         run: |
           cd br
           rm -rf output/build/host-m4-1.4.17
@@ -64,7 +100,11 @@
                   txt = c_file.read_text(encoding="utf-8", errors="ignore")
                   if sym_re.search(txt) and "<sys/sysmacros.h>" not in txt:
                       if '#include "config.h"' in txt:
-                          txt = txt.replace('#include "config.h"', '#include "config.h"\n#include <sys/sysmacros.h>', 1)
+                          txt = txt.replace(
+                              '#include "config.h"',
+                              '#include "config.h"\n#include <sys/sysmacros.h>',
+                              1,
+                          )
                       else:
                           txt = "#include <sys/sysmacros.h>\n" + txt
                       c_file.write_text(txt, encoding="utf-8")
@@ -90,3 +130,16 @@
             echo "============================================"
             exit "$rc"
           fi
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: a13-lcd-image
+          path: |
+            br/output/images/rootfs.cpio*
+            br/output/images/rootfs.tar*
+            br/output/images/rootfs.ext*
+            br/output/images/zImage
+            br/output/images/uImage
+            br/output/images/*sun5i*
+            board/sun5i-a13/script.bin

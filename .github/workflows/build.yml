@@ -93,9 +93,9 @@ jobs:
                   glibc_mk.write_text(g, encoding="utf-8")
 
           patch_snippet = (
-              "\tpython3 -c 'from pathlib import Path; "
-              "[p.write_text(p.read_text(errors=\"ignore\").replace(\"inline const char *libc_name_p\", \"const char *libc_name_p\").replace(\"static inline const char *libc_name_p\", \"static const char *libc_name_p\")) "
-              "for p in Path(\"$(@D)/gcc/cp\").glob(\"cfns.*\")]'\n"
+              "\tpython3 -c \"import re; from pathlib import Path; "
+              "[p.write_text(re.sub(r'\\\\b(?:static\\\\s+)?(?:__inline|inline)\\\\b(?=\\\\s+(?:const\\\\s+char\\\\s*\\\\*\\\\s*)?libc_name_p)', '', p.read_text(encoding='utf-8', errors='ignore'))) "
+              "for p in Path('$(@D)/gcc/cp').glob('cfns.*')]\"\n"
           )
           for mk_path in [
               Path("package/gcc/gcc.mk"),

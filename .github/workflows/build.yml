@@ -91,53 +91,12 @@ jobs:
                       "GLIBC_CONF_OPTS += --disable-werror\nGLIBC_CONF_OPTS =",
                   )
                   glibc_mk.write_text(g, encoding="utf-8")
-
-          # Патчим cfns.h и cfns.gperf при распаковке/пакетировании любого GCC в Buildroot
-          patch_script = Path("board_fix_cfns.py")
-          patch_script.write_text(
-              "import re, sys\n"
-              "from pathlib import Path\n"
-              "root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('output/build')\n"
-              "pat = re.compile(r'\\b(?:static\\s+)?(?:__inline|inline)\\b(?=\\s+(?:const\\s+char\\s*\\*\\s*)?libc_name_p)')\n"
-              "for p in root.rglob('cfns.*'):\n"
-              "    if p.parent.name == 'cp' and p.parent.parent.name == 'gcc':\n"
-              "        txt = p.read_text(encoding='utf-8', errors='ignore')\n"
-              "        new_txt = pat.sub('', txt)\n"
-              "        if new_txt != txt:\n"
-              "            p.write_text(new_txt, encoding='utf-8')\n",
-              encoding="utf-8",
-          )
-
-          hook_block = (
-              "\ndefine FIX_CFNS_INLINE\n"
-              "\tpython3 $(TOPDIR)/board_fix_cfns.py $(@D)\n"
-              "endef\n"
-          )
-          for mk_path in Path(".").rglob("*.mk"):
-              if "gcc" in mk_path.parts:
-                  m = mk_path.read_text(encoding="utf-8", errors="ignore")
-                  if "FIX_CFNS_INLINE" not in m and (
-                      "HOST_GCC_POST_EXTRACT_HOOKS" in m
-                      or "GCC_POST_EXTRACT_HOOKS" in m
-                      or "HOST_GCC_FINAL_POST_EXTRACT_HOOKS" in m
-                      or "HOST_GCC_INITIAL_POST_EXTRACT_HOOKS" in m
-                  ):
-                      added = hook_block
-                      for hook_var in [
-                          "HOST_GCC_POST_EXTRACT_HOOKS",
-                          "GCC_POST_EXTRACT_HOOKS",
-                          "HOST_GCC_FINAL_POST_EXTRACT_HOOKS",
-                          "HOST_GCC_INITIAL_POST_EXTRACT_HOOKS",
-                      ]:
-                          if hook_var in m:
-                              added += f"{hook_var} += FIX_CFNS_INLINE\n"
-                      mk_path.write_text(m + added, encoding="utf-8")
           EOF
 
           export CPPFLAGS_FOR_TARGET="-I/home/runner/work/A13cld/A13cld/br/output/host/usr/arm-buildroot-linux-gnueabihf/sysroot/usr/include"
 
           set +e
-          make HOST_CXXFLAGS="-std=gnu++14" -j$(nproc) > build.log 2>&1
+          make HOST_CFLAGS="-fpermissive" HOST_CXXFLAGS="-std=gnu++98 -fpermissive" -j$(nproc) > build.log 2>&1
           rc=$?
           set -e
 

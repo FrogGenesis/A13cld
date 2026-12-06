@@ -91,6 +91,16 @@ jobs:
                       "GLIBC_CONF_OPTS += --disable-werror\nGLIBC_CONF_OPTS =",
                   )
                   glibc_mk.write_text(g, encoding="utf-8")
+
+          binutils_mk = Path("package/binutils/binutils.mk")
+          if binutils_mk.exists():
+              b = binutils_mk.read_text(encoding="utf-8", errors="ignore")
+              if "--enable-werror=no" not in b and "--disable-werror" not in b:
+                  b = b.replace(
+                      "BINUTILS_CONF_OPTS =",
+                      "BINUTILS_CONF_OPTS += --enable-werror=no\nBINUTILS_CONF_OPTS =",
+                  )
+                  binutils_mk.write_text(b, encoding="utf-8")
           EOF
 
           rm -f output/build/host-e2fsprogs-1.42.13/.stamp_built \
@@ -101,7 +111,7 @@ jobs:
           export CPPFLAGS_FOR_TARGET="-I/home/runner/work/A13cld/A13cld/br/output/host/usr/arm-buildroot-linux-gnueabihf/sysroot/usr/include"
 
           set +e
-          make HOST_CFLAGS="-O2 -include sys/sysmacros.h" HOST_CXXFLAGS="-std=gnu++98 -fpermissive" -j$(nproc) > build.log 2>&1
+          make HOST_CFLAGS="-O2 -Wno-error -include sys/sysmacros.h" HOST_CXXFLAGS="-std=gnu++98 -fpermissive" -j$(nproc) > build.log 2>&1
           rc=$?
           set -e
 

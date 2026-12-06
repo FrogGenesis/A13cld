@@ -40,7 +40,6 @@ jobs:
           rm -rf output/build/host-m4-1.4.17
           make host-m4-extract
           python3 - <<'EOF'
-          import re
           from pathlib import Path
 
           base = Path("output/build/host-m4-1.4.17/lib")
@@ -92,35 +91,17 @@ jobs:
                       "GLIBC_CONF_OPTS += --disable-werror\nGLIBC_CONF_OPTS =",
                   )
                   glibc_mk.write_text(g, encoding="utf-8")
-
-          e2fs = Path("output/build/host-e2fsprogs-1.42.13")
-          if e2fs.exists():
-              sym_re = re.compile(r"\b(?:major|minor|makedev)\s*\(")
-              for c_file in e2fs.rglob("*.c"):
-                  txt = c_file.read_text(encoding="utf-8", errors="ignore")
-                  if sym_re.search(txt) and "<sys/sysmacros.h>" not in txt:
-                      if '#include "config.h"' in txt:
-                          txt = txt.replace(
-                              '#include "config.h"',
-                              '#include "config.h"\n#include <sys/sysmacros.h>',
-                              1,
-                          )
-                      else:
-                          txt = "#include <sys/sysmacros.h>\n" + txt
-                      c_file.write_text(txt, encoding="utf-8")
           EOF
 
           rm -f output/build/host-e2fsprogs-1.42.13/.stamp_built \
-                output/build/host-e2fsprogs-1.42.13/lib/ext2fs/ismounted.o \
-                output/build/host-e2fsprogs-1.42.13/lib/libext2fs.a \
-                output/build/host-e2fsprogs-1.42.13/lib/blkid/devname.o \
-                output/build/host-e2fsprogs-1.42.13/lib/libblkid.a \
                 output/build/host-e2fsprogs-1.42.13/e2fsck/e2fsck
+          find output/build/host-e2fsprogs-1.42.13/lib output/build/host-e2fsprogs-1.42.13/e2fsck \
+               \( -name "*.o" -o -name "*.a" \) -delete 2>/dev/null || true
 
           export CPPFLAGS_FOR_TARGET="-I/home/runner/work/A13cld/A13cld/br/output/host/usr/arm-buildroot-linux-gnueabihf/sysroot/usr/include"
 
           set +e
-          make HOST_CXXFLAGS="-std=gnu++98 -fpermissive" -j$(nproc) > build.log 2>&1
+          make HOST_CFLAGS="-O2 -include sys/sysmacros.h" HOST_CXXFLAGS="-std=gnu++98 -fpermissive" -j$(nproc) > build.log 2>&1
           rc=$?
           set -e
 

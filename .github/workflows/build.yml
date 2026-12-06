@@ -92,7 +92,6 @@ jobs:
                   )
                   glibc_mk.write_text(g, encoding="utf-8")
           EOF
-          export C_INCLUDE_PATH="/home/runner/work/A13cld/A13cld/br/output/host/usr/arm-buildroot-linux-gnueabihf/sysroot/usr/include:/usr/include"
 
           set +e
           make HOST_CXXFLAGS="-std=gnu++14" -j$(nproc)
